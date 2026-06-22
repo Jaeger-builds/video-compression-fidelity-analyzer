@@ -452,8 +452,8 @@ class CompressionAnalyzerApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("Video Compression Fidelity Analyzer")
-        self.root.geometry("980x720")
-        self.root.minsize(850, 600)
+        self.root.geometry("1080x720")
+        self.root.minsize(900, 600)
 
         self.source_path = ""
         self.encoded_path = ""
@@ -466,69 +466,241 @@ class CompressionAnalyzerApp:
 
         self._build_ui()
 
-    def _build_ui(self) -> None:
-        main = ttk.Frame(self.root, padding=16)
-        main.pack(fill=tk.BOTH, expand=True)
+    def _configure_theme(self) -> None:
+        self.colors = {
+            "sidebar": "#2b2a33",
+            "workspace": "#1f1e25",
+            "grid": "#302f38",
+            "text": "#f3f1ec",
+            "muted": "#a7a3ae",
+            "border": "#34333c",
+            "card": "#2b2a33",
+            "hover": "#36343e",
+            "selected": "#41404a",
+            "primary": "#16151b",
+        }
 
-        title = ttk.Label(main, text="Video Compression Fidelity Analyzer", font=("Segoe UI", 18, "bold"))
-        title.pack(anchor=tk.W)
+        self.root.configure(background=self.colors["workspace"])
+        style = ttk.Style(self.root)
+        style.theme_use("clam")
 
-        subtitle = ttk.Label(
-            main,
-            text="Compare a selected source-video segment against the same segment in an encoded export.",
-            font=("Segoe UI", 10),
+        style.configure(".", font=("Segoe UI", 9), background=self.colors["card"], foreground=self.colors["text"])
+        style.configure("App.TFrame", background=self.colors["workspace"])
+        style.configure("Sidebar.TFrame", background=self.colors["sidebar"])
+        style.configure("Card.TFrame", background=self.colors["card"])
+        style.configure("TLabel", background=self.colors["card"], foreground=self.colors["text"])
+        style.configure("Sidebar.TLabel", background=self.colors["sidebar"], foreground=self.colors["text"])
+        style.configure("Muted.TLabel", background=self.colors["card"], foreground=self.colors["muted"])
+        style.configure(
+            "SidebarSection.TLabel",
+            background=self.colors["sidebar"],
+            foreground=self.colors["muted"],
+            font=("Segoe UI Semibold", 8),
         )
-        subtitle.pack(anchor=tk.W, pady=(2, 16))
+        style.configure("Title.TLabel", background=self.colors["card"], foreground=self.colors["text"], font=("Segoe UI Semibold", 13))
+        style.configure("CardTitle.TLabel", background=self.colors["card"], foreground=self.colors["text"], font=("Segoe UI Semibold", 11))
+        style.configure("Status.TLabel", background=self.colors["workspace"], foreground=self.colors["muted"])
 
-        file_frame = ttk.LabelFrame(main, text="Video Files", padding=12)
-        file_frame.pack(fill=tk.X)
+        style.configure(
+            "TEntry",
+            fieldbackground=self.colors["primary"],
+            background=self.colors["primary"],
+            foreground=self.colors["text"],
+            bordercolor=self.colors["border"],
+            lightcolor=self.colors["border"],
+            darkcolor=self.colors["border"],
+            insertcolor=self.colors["text"],
+            padding=(8, 4),
+            relief="flat",
+        )
+        style.map(
+            "TEntry",
+            fieldbackground=[("readonly", self.colors["primary"]), ("disabled", self.colors["hover"])],
+            foreground=[("readonly", self.colors["text"]), ("disabled", self.colors["muted"])],
+        )
 
-        self._add_file_row(file_frame, "Source video", self.source_display, self._choose_source, 0)
-        self._add_file_row(file_frame, "Encoded video", self.encoded_display, self._choose_encoded, 1)
+        style.configure(
+            "TButton",
+            background=self.colors["card"],
+            foreground=self.colors["text"],
+            bordercolor=self.colors["border"],
+            lightcolor=self.colors["border"],
+            darkcolor=self.colors["border"],
+            padding=(10, 4),
+            relief="flat",
+        )
+        style.map(
+            "TButton",
+            background=[("active", self.colors["hover"]), ("disabled", self.colors["hover"])],
+            foreground=[("disabled", self.colors["muted"])],
+        )
+        style.configure(
+            "Primary.TButton",
+            background=self.colors["primary"],
+            foreground=self.colors["text"],
+            bordercolor=self.colors["primary"],
+            lightcolor=self.colors["primary"],
+            darkcolor=self.colors["primary"],
+            padding=(12, 5),
+        )
+        style.map("Primary.TButton", background=[("active", self.colors["selected"]), ("disabled", self.colors["hover"])])
 
-        settings_frame = ttk.LabelFrame(main, text="Segment Settings", padding=12)
-        settings_frame.pack(fill=tk.X, pady=(12, 0))
+        style.configure(
+            "Vertical.TScrollbar",
+            background=self.colors["card"],
+            troughcolor=self.colors["workspace"],
+            bordercolor=self.colors["border"],
+            arrowcolor=self.colors["muted"],
+            lightcolor=self.colors["border"],
+            darkcolor=self.colors["border"],
+            relief="flat",
+        )
 
-        ttk.Label(settings_frame, text="Start time").grid(row=0, column=0, sticky=tk.W, padx=(0, 8))
-        ttk.Entry(settings_frame, textvariable=self.start_time, width=16).grid(row=0, column=1, sticky=tk.W, padx=(0, 18))
-        ttk.Label(settings_frame, text="Seconds, MM:SS, or HH:MM:SS").grid(row=0, column=2, sticky=tk.W)
+    def _build_ui(self) -> None:
+        self._configure_theme()
 
-        ttk.Label(settings_frame, text="Segment Duration (seconds)").grid(row=1, column=0, sticky=tk.W, padx=(0, 8), pady=(8, 0))
-        ttk.Entry(settings_frame, textvariable=self.segment_duration, width=16).grid(row=1, column=1, sticky=tk.W, padx=(0, 18), pady=(8, 0))
-        ttk.Label(settings_frame, text="Example: 15").grid(row=1, column=2, sticky=tk.W, pady=(8, 0))
+        shell = ttk.Frame(self.root, style="App.TFrame")
+        shell.pack(fill=tk.BOTH, expand=True)
 
-        ttk.Label(settings_frame, text="Frame samples").grid(row=2, column=0, sticky=tk.W, padx=(0, 8), pady=(8, 0))
-        ttk.Entry(settings_frame, textvariable=self.sample_count, width=16).grid(row=2, column=1, sticky=tk.W, padx=(0, 18), pady=(8, 0))
-        ttk.Label(settings_frame, text="Higher = slower but more stable. 30 is a good default.").grid(row=2, column=2, sticky=tk.W, pady=(8, 0))
+        sidebar = ttk.Frame(shell, width=322, style="Sidebar.TFrame")
+        sidebar.pack(side=tk.LEFT, fill=tk.Y)
+        sidebar.pack_propagate(False)
 
-        button_frame = ttk.Frame(main)
-        button_frame.pack(fill=tk.X, pady=(12, 0))
+        workspace = tk.Canvas(shell, background=self.colors["workspace"], highlightthickness=0, borderwidth=0)
+        workspace.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        workspace.bind("<Configure>", self._draw_workspace_grid)
 
-        self.analyze_button = ttk.Button(button_frame, text="Analyze Segment", command=self._start_analysis)
-        self.analyze_button.pack(side=tk.LEFT)
+        ttk.Label(sidebar, text="VIDEO FIDELITY", style="Sidebar.TLabel", font=("Segoe UI Semibold", 13)).pack(
+            anchor=tk.W, padx=18, pady=(18, 2)
+        )
+        ttk.Label(
+            sidebar,
+            text="COMPRESSION ANALYZER",
+            style="SidebarSection.TLabel",
+        ).pack(anchor=tk.W, padx=18, pady=(0, 20))
 
-        ttk.Button(button_frame, text="Save Report", command=self._save_report).pack(side=tk.LEFT, padx=(8, 0))
-        ttk.Button(button_frame, text="Clear", command=self._clear_report).pack(side=tk.LEFT, padx=(8, 0))
+        ttk.Label(sidebar, text="INPUT FILES", style="SidebarSection.TLabel").pack(anchor=tk.W, padx=18, pady=(0, 7))
+        file_frame = self._create_card(sidebar, padding=10)
+        file_frame.pack(fill=tk.X, padx=14, pady=(0, 14))
+        self._add_file_row(file_frame, "SOURCE VIDEO", self.source_display, self._choose_source, 0)
+        self._add_file_row(file_frame, "ENCODED VIDEO", self.encoded_display, self._choose_encoded, 1)
 
-        status = ttk.Label(main, textvariable=self.status_text)
-        status.pack(anchor=tk.W, pady=(10, 4))
+        ttk.Label(sidebar, text="SEGMENT", style="SidebarSection.TLabel").pack(anchor=tk.W, padx=18, pady=(0, 7))
+        settings_frame = self._create_card(sidebar, padding=10)
+        settings_frame.pack(fill=tk.X, padx=14, pady=(0, 14))
+        self._add_setting_row(settings_frame, "START TIME", self.start_time, "Seconds, MM:SS, or HH:MM:SS", 0)
+        self._add_setting_row(settings_frame, "DURATION", self.segment_duration, "Seconds", 1)
+        self._add_setting_row(settings_frame, "FRAME SAMPLES", self.sample_count, "30 default", 2)
 
-        result_frame = ttk.LabelFrame(main, text="Analysis Report", padding=8)
-        result_frame.pack(fill=tk.BOTH, expand=True)
+        action_frame = ttk.Frame(sidebar, style="Sidebar.TFrame")
+        action_frame.pack(fill=tk.X, padx=14, pady=(0, 14))
+        self.analyze_button = ttk.Button(
+            action_frame,
+            text="Analyze Segment",
+            command=self._start_analysis,
+            style="Primary.TButton",
+        )
+        self.analyze_button.pack(fill=tk.X)
 
-        self.report_text = tk.Text(result_frame, wrap=tk.WORD, font=("Consolas", 10), undo=False)
+        secondary_frame = ttk.Frame(action_frame, style="Sidebar.TFrame")
+        secondary_frame.pack(fill=tk.X, pady=(8, 0))
+        ttk.Button(secondary_frame, text="Save Report", command=self._save_report).pack(side=tk.LEFT, fill=tk.X, expand=True)
+        ttk.Button(secondary_frame, text="Clear", command=self._clear_report).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(8, 0))
+
+        ttk.Label(sidebar, textvariable=self.status_text, style="Sidebar.TLabel", wraplength=282).pack(
+            side=tk.BOTTOM, anchor=tk.W, padx=18, pady=18
+        )
+
+        header_card = self._create_card(workspace, padding=14)
+        ttk.Label(header_card, text="Analysis Workspace", style="Title.TLabel").pack(anchor=tk.W)
+        ttk.Label(
+            header_card,
+            text="Compare a selected source-video segment against the same segment in an encoded export.",
+            style="Muted.TLabel",
+        ).pack(anchor=tk.W, pady=(3, 0))
+
+        report_card = self._create_card(workspace, padding=10)
+        ttk.Label(report_card, text="ANALYSIS REPORT", style="SidebarSection.TLabel").pack(anchor=tk.W, pady=(0, 8))
+
+        text_frame = ttk.Frame(report_card, style="Card.TFrame")
+        text_frame.pack(fill=tk.BOTH, expand=True)
+
+        self.report_text = tk.Text(
+            text_frame,
+            wrap=tk.WORD,
+            font=("Consolas", 9),
+            undo=False,
+            background=self.colors["primary"],
+            foreground=self.colors["text"],
+            insertbackground=self.colors["text"],
+            selectbackground=self.colors["selected"],
+            selectforeground=self.colors["text"],
+            relief=tk.FLAT,
+            borderwidth=0,
+            padx=10,
+            pady=8,
+        )
         self.report_text.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
-        scrollbar = ttk.Scrollbar(result_frame, command=self.report_text.yview)
+        scrollbar = ttk.Scrollbar(text_frame, command=self.report_text.yview, style="Vertical.TScrollbar")
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         self.report_text.configure(yscrollcommand=scrollbar.set)
 
+        self.workspace_canvas = workspace
+        self.header_window = workspace.create_window(18, 18, anchor=tk.NW, window=header_card)
+        self.report_window = workspace.create_window(18, 116, anchor=tk.NW, window=report_card)
+        workspace.bind("<Configure>", self._resize_workspace_cards, add="+")
+
+    def _create_card(self, parent: tk.Widget, padding: int = 12) -> ttk.Frame:
+        return tk.Frame(
+            parent,
+            background=self.colors["card"],
+            highlightbackground=self.colors["border"],
+            highlightcolor=self.colors["border"],
+            highlightthickness=1,
+            borderwidth=0,
+            padx=padding,
+            pady=padding,
+        )
+
+    def _draw_workspace_grid(self, event: tk.Event) -> None:
+        canvas = event.widget
+        canvas.delete("grid")
+        spacing = 18
+        for x in range(0, event.width, spacing):
+            for y in range(0, event.height, spacing):
+                canvas.create_oval(x, y, x + 1, y + 1, outline=self.colors["grid"], fill=self.colors["grid"], tags="grid")
+        canvas.tag_lower("grid")
+
+    def _resize_workspace_cards(self, event: tk.Event) -> None:
+        width = max(320, event.width - 36)
+        height = max(260, event.height - 134)
+        self.workspace_canvas.itemconfigure(self.header_window, width=width)
+        self.workspace_canvas.itemconfigure(self.report_window, width=width, height=height)
+
     def _add_file_row(self, parent: ttk.Frame, label: str, variable: tk.StringVar, command, row: int) -> None:
-        ttk.Label(parent, text=label).grid(row=row, column=0, sticky=tk.W, padx=(0, 8), pady=(0 if row == 0 else 8, 0))
+        ttk.Label(parent, text=label, style="Muted.TLabel", font=("Segoe UI Semibold", 8)).grid(
+            row=row * 2,
+            column=0,
+            columnspan=2,
+            sticky=tk.W,
+            pady=(0 if row == 0 else 10, 4),
+        )
         entry = ttk.Entry(parent, textvariable=variable, state="readonly")
-        entry.grid(row=row, column=1, sticky=tk.EW, padx=(0, 8), pady=(0 if row == 0 else 8, 0))
-        ttk.Button(parent, text="Browse", command=command).grid(row=row, column=2, pady=(0 if row == 0 else 8, 0))
-        parent.columnconfigure(1, weight=1)
+        entry.grid(row=row * 2 + 1, column=0, sticky=tk.EW, padx=(0, 8))
+        ttk.Button(parent, text="Browse", command=command).grid(row=row * 2 + 1, column=1)
+        parent.columnconfigure(0, weight=1)
+
+    def _add_setting_row(self, parent: ttk.Frame, label: str, variable: tk.StringVar, hint: str, row: int) -> None:
+        ttk.Label(parent, text=label, style="Muted.TLabel", font=("Segoe UI Semibold", 8)).grid(
+            row=row * 2,
+            column=0,
+            sticky=tk.W,
+            pady=(0 if row == 0 else 10, 4),
+        )
+        ttk.Entry(parent, textvariable=variable, width=16).grid(row=row * 2 + 1, column=0, sticky=tk.EW)
+        ttk.Label(parent, text=hint, style="Muted.TLabel").grid(row=row * 2 + 1, column=1, sticky=tk.W, padx=(8, 0))
+        parent.columnconfigure(0, weight=1)
 
     @staticmethod
     def _clean_display_name(path: str) -> str:

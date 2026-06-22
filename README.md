@@ -1,33 +1,46 @@
 # Video Compression Fidelity Analyzer
 
-A Python tool for comparing an original video against an encoded version to estimate compression savings and visual fidelity loss over a selected segment.
+A desktop tool that helps video creators compare an original video against an exported version to see how much size was saved and how much visual quality may have been lost.
 
-The app is built for video editors, creators, and technical users who want a fast way to judge whether an export is small enough without sacrificing too much visible quality.
+![Analysis report example](demonstration/Sample%20Screenshot%20Analysis%20Report.jpg)
+
+When testing video formats, bitrates, and export settings, file size alone is not enough information about the visual quality of a video after compression. This application gives creators a quick way to compare the same segment from two videos and judge whether the smaller export still holds up visually.
+
+[Watch the demonstration video](demonstration/Video%20Fidelity%20Analyzer%20Demonstration%20Video.mp4)
+
+## Built for Export Testing
+
+The app lets the user select a source video, select an encoded version, choose a start time, and analyze a short segment such as 10 seconds. This makes it easier to test different exports without watching entire videos repeatedly.
+
+![Custom settings example](demonstration/Sample%20Screenshot%20Custom%20Settings.jpg)
+
+## Compression and Quality Estimates
+
+The analyzer calculates file-size reduction, compression ratio, and visual comparison scores using MSE, PSNR, and SSIM. These metrics help estimate subtle visual differences that may be difficult to notice immediately, especially when comparing multiple compressed exports.
+
+![Compression estimate example](demonstration/Sample%20Screenshot%20Video%20Compression%20Estimate.jpg)
+
+## Designed for Practical Comparison
+
+Video exports often involve tradeoffs between storage size, upload speed, and visual clarity. This tool helps make those tradeoffs easier to see by turning a selected video segment into a readable report.
 
 ## Features
 
-- Desktop GUI built with Tkinter
-- Command-line mode for repeatable tests
-- Custom start time, duration, and frame sample count
-- File-size reduction and compression-ratio calculation
-- Frame-level comparison using MSE, PSNR, and SSIM
-- Exportable text reports
+* Compares an original video against an encoded version
+* Supports custom start time, duration, and frame sample count
+* Calculates file-size reduction and compression ratio
+* Estimates visual fidelity loss with frame-level comparison
+* Uses MSE, PSNR, and SSIM for objective quality metrics
+* Includes a desktop GUI and command-line mode
+* Saves analysis reports as text files
 
-## How It Works
+## Tech Stack
 
-The tool samples matching frames from the same timestamp range in both videos. It compares each source frame against the encoded frame, then summarizes the difference.
+Python, Tkinter, OpenCV, NumPy, scikit-image
 
-Compression is estimated from file-size reduction. Visual fidelity loss is estimated primarily through SSIM, with MSE and PSNR included for additional technical context.
+## Run
 
-For best results, both videos should start at the same moment visually, have the same duration, and contain the same frame sequence. Extra intro frames, black screens, cuts, or timing offsets can distort the results.
+On Windows, double-click:
 
-## Installation
-
-Open PowerShell in the project folder:
-
-```powershell
-py -m venv .venv
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-py -m pip install -r requirements.txt
-py app.py
+```bash
+Launch App.bat
